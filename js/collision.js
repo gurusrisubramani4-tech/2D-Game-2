@@ -1,3 +1,4 @@
+
 const Collision = {
 
     rectangles(a, b) {
@@ -13,29 +14,30 @@ const Collision = {
         const ax = a.x + a.width / 2;
         const ay = a.y + a.height / 2;
 
-        const bx = b.x;
-        const by = b.y;
-
-        return Math.hypot(ax - bx, ay - by);
+        return Math.hypot(ax - b.x, ay - b.y);
     },
 
     keepInsideWorld(player) {
         player.x = Math.max(
             0,
-            Math.min(CONFIG.WIDTH - player.width, player.x)
+            Math.min(
+                CONFIG.WIDTH - player.width,
+                player.x
+            )
         );
 
         player.y = Math.max(
             0,
-            Math.min(CONFIG.HEIGHT - player.height, player.y)
+            Math.min(
+                CONFIG.HEIGHT - player.height,
+                player.y
+            )
         );
     },
 
-    resolveObstacles(player, previousX, previousY, obstacles) {
+    resolveObstacles(player, obstacles) {
         for (const obstacle of obstacles) {
             if (this.rectangles(player, obstacle)) {
-                player.x = previousX;
-                player.y = previousY;
                 return true;
             }
         }
