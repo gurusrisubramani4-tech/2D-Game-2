@@ -1,0 +1,1 @@
+Optional audio folder. Add licensed ambient music or sound effects here in a future update. The current build does not require audio files.
