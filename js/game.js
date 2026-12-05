@@ -1,3 +1,4 @@
+
 class Game {
     constructor(renderer, ui, input) {
         this.renderer = renderer;
@@ -6,20 +7,22 @@ class Game {
 
         this.levelIndex = 0;
         this.score = 0;
+        this.health = CONFIG.PLAYER_MAX_HEALTH;
 
-        this.running = false;
-        this.finished = false;
-        this.awaitingNextLevel = false;
+        this.mode = "menu";
 
         this.player = null;
         this.memories = [];
         this.obstacles = [];
+        this.enemies = [];
 
         this.collectedCount = 0;
         this.totalMemories = 0;
 
         this.timeLimit = 0;
         this.timeLeft = 0;
+
+        this.invulnerability = 0;
 
         this.lastTime = 0;
 
@@ -35,7 +38,9 @@ class Game {
             x: level.playerStart.x,
             y: level.playerStart.y,
             width: CONFIG.PLAYER_WIDTH,
-            height: CONFIG.PLAYER_HEIGHT
+            height: CONFIG.PLAYER_HEIGHT,
+            vx: 0,
+            vy: 0
         };
 
         this.memories = level.memories.map(memory => ({
@@ -44,8 +49,12 @@ class Game {
         }));
 
         this.obstacles = level.obstacles.map(obstacle => ({
-            ...obstacle,
-            direction: 1
+            ...obstacle
+        }));
+
+        this.enemies = level.enemies.map(enemy => ({
+            ...enemy,
+            direction: enemy.direction || 1
         }));
 
         this.collectedCount = 0;
@@ -54,24 +63,16 @@ class Game {
         this.timeLimit = level.time;
         this.timeLeft = level.time;
 
-        this.finished = false;
-        this.awaitingNextLevel = false;
+        this.invulnerability = 0;
 
         this.ui.update(this);
         this.renderer.draw(this);
     }
 
     start() {
-        if (this.awaitingNextLevel) {
-            this.loadLevel(this.levelIndex + 1);
-        } else if (this.finished) {
-            this.restart();
-        }
-
-        this.running = true;
-        this.finished = false;
-
+        this.mode = "playing";
         this.ui.hideOverlay();
+        this.ui.setPauseText(false);
 
         this.lastTime = performance.now();
     }
@@ -79,33 +80,81 @@ class Game {
     restart() {
         this.levelIndex = 0;
         this.score = 0;
-
-        this.running = true;
-        this.finished = false;
-        this.awaitingNextLevel = false;
+        this.health = CONFIG.PLAYER_MAX_HEALTH;
 
         this.loadLevel(0);
+        this.start();
+    }
 
-        this.ui.hideOverlay();
+    primaryAction() {
+        if (this.mode === "menu" ||
+            this.mode === "win" ||
+            this.mode === "lose") {
 
-        this.lastTime = performance.now();
+            this.restart();
+            return;
+        }
+
+        if (this.mode === "story") {
+            if (this.collectedCount >= this.totalMemories) {
+                this.completeLevel();
+            } else {
+                this.start();
+            }
+
+            return;
+        }
+
+        if (this.mode === "levelComplete") {
+            this.levelIndex++;
+
+            if (this.levelIndex < LEVELS.length) {
+                this.loadLevel(this.levelIndex);
+                this.start();
+            } else {
+                this.win();
+            }
+        }
+    }
+
+    togglePause() {
+        if (this.mode === "playing") {
+            this.mode = "paused";
+
+            this.ui.showOverlay(
+                "Game Paused",
+                "Take a break. Your adventure is waiting.",
+                "Resume Game"
+            );
+
+            this.ui.setPauseText(true);
+
+        } else if (this.mode === "paused") {
+            this.start();
+        }
     }
 
     update(deltaTime) {
-        if (!this.running || this.finished) {
+        if (this.mode !== "playing") {
             return;
         }
 
         this.updateTimer(deltaTime);
 
-        if (this.finished) {
-            return;
-        }
+        if (this.mode !== "playing") return;
+
+        this.invulnerability = Math.max(
+            0,
+            this.invulnerability - deltaTime
+        );
 
         this.movePlayer(deltaTime);
-        this.moveObstacles(deltaTime);
+        this.moveEnemies(deltaTime);
+        this.checkEnemyCollision();
 
-        if (this.input.consume("e")) {
+        if (this.mode !== "playing") return;
+
+        if (this.input.justPressed("e")) {
             this.interact();
         }
 
@@ -113,15 +162,13 @@ class Game {
     }
 
     updateTimer(deltaTime) {
-        if (this.timeLimit <= 0) {
-            return;
-        }
+        if (this.timeLimit <= 0) return;
 
         this.timeLeft -= deltaTime;
 
         if (this.timeLeft <= 0) {
             this.timeLeft = 0;
-            this.lose();
+            this.lose("Time is up! Try again.");
         }
     }
 
@@ -129,87 +176,104 @@ class Game {
         let dx = 0;
         let dy = 0;
 
-        if (this.input.isDown("w", "arrowup")) {
+        if (this.input.isDown("w", "arrowup", "up")) {
             dy -= 1;
         }
 
-        if (this.input.isDown("s", "arrowdown")) {
+        if (this.input.isDown("s", "arrowdown", "down")) {
             dy += 1;
         }
 
-        if (this.input.isDown("a", "arrowleft")) {
+        if (this.input.isDown("a", "arrowleft", "left")) {
             dx -= 1;
         }
 
-        if (this.input.isDown("d", "arrowright")) {
+        if (this.input.isDown("d", "arrowright", "right")) {
             dx += 1;
         }
 
-        // Prevent diagonal movement from being faster
         if (dx !== 0 && dy !== 0) {
             dx *= 0.7071;
             dy *= 0.7071;
         }
 
-        const previousX = this.player.x;
-        const previousY = this.player.y;
+        this.player.vx = dx;
+        this.player.vy = dy;
 
-        this.player.x += dx * CONFIG.PLAYER_SPEED * deltaTime;
-        this.player.y += dy * CONFIG.PLAYER_SPEED * deltaTime;
+        const oldX = this.player.x;
+        const oldY = this.player.y;
+
+        // Horizontal movement
+        this.player.x +=
+            dx * CONFIG.PLAYER_SPEED * deltaTime;
 
         Collision.keepInsideWorld(this.player);
 
-        Collision.resolveObstacles(
+        if (Collision.resolveObstacles(
             this.player,
-            previousX,
-            previousY,
             this.obstacles
-        );
+        )) {
+            this.player.x = oldX;
+        }
+
+        // Vertical movement
+        this.player.y +=
+            dy * CONFIG.PLAYER_SPEED * deltaTime;
+
+        Collision.keepInsideWorld(this.player);
+
+        if (Collision.resolveObstacles(
+            this.player,
+            this.obstacles
+        )) {
+            this.player.y = oldY;
+        }
     }
 
-    moveObstacles(deltaTime) {
-        for (const obstacle of this.obstacles) {
-            if (!obstacle.moving) {
-                continue;
+    moveEnemies(deltaTime) {
+        for (const enemy of this.enemies) {
+            enemy.x +=
+                enemy.speed * enemy.direction * deltaTime;
+
+            if (enemy.x >= enemy.endX) {
+                enemy.x = enemy.endX;
+                enemy.direction = -1;
             }
 
-            if (obstacle.startX !== undefined) {
-                obstacle.x +=
-                    obstacle.speed * obstacle.direction * deltaTime;
-
-                if (obstacle.x >= obstacle.endX) {
-                    obstacle.x = obstacle.endX;
-                    obstacle.direction = -1;
-                }
-
-                if (obstacle.x <= obstacle.startX) {
-                    obstacle.x = obstacle.startX;
-                    obstacle.direction = 1;
-                }
+            if (enemy.x <= enemy.startX) {
+                enemy.x = enemy.startX;
+                enemy.direction = 1;
             }
+        }
+    }
 
-            if (obstacle.startY !== undefined) {
-                obstacle.y +=
-                    obstacle.speed * obstacle.direction * deltaTime;
+    checkEnemyCollision() {
+        if (this.invulnerability > 0) return;
 
-                if (obstacle.y >= obstacle.endY) {
-                    obstacle.y = obstacle.endY;
-                    obstacle.direction = -1;
-                }
-
-                if (obstacle.y <= obstacle.startY) {
-                    obstacle.y = obstacle.startY;
-                    obstacle.direction = 1;
-                }
+        for (const enemy of this.enemies) {
+            if (Collision.rectangles(this.player, enemy)) {
+                this.takeDamage();
+                break;
             }
+        }
+    }
+
+    takeDamage() {
+        this.health--;
+
+        this.invulnerability = CONFIG.DAMAGE_COOLDOWN;
+
+        this.ui.playSound("damage");
+        this.ui.update(this);
+
+        if (this.health <= 0) {
+            this.lose("You ran out of health!");
         }
     }
 
     getNearbyMemory() {
         for (const memory of this.memories) {
-            if (memory.collected) {
-                continue;
-            }
+            if (memory.collected) continue;
 
             const distance = Collision.distance(
                 this.player,
@@ -232,64 +296,65 @@ class Game {
     interact() {
         const memory = this.getNearbyMemory();
 
-        if (!memory) {
-            return;
-        }
+        if (!memory) return;
 
         memory.collected = true;
 
         this.collectedCount++;
         this.score += CONFIG.MEMORY_SCORE;
 
+        this.ui.playSound("collect");
+        this.ui.update(this);
+
+        this.mode = "story";
+
         this.ui.showOverlay(
             memory.title,
             memory.story,
-            "Continue Exploring"
+            this.collectedCount >= this.totalMemories
+                ? "Complete Level"
+                : "Continue Exploring"
         );
-
-        this.running = false;
-
-        if (this.collectedCount === this.totalMemories) {
-            this.checkLevelComplete();
-        }
     }
 
-    checkLevelComplete() {
-        this.finished = true;
-        this.running = false;
+    completeLevel() {
+        this.mode = "levelComplete";
 
-        if (this.levelIndex === 0) {
-            this.awaitingNextLevel = true;
+        this.ui.saveHighScore(this.score);
+        this.ui.playSound("win");
 
+        if (this.levelIndex < LEVELS.length - 1) {
             this.ui.showOverlay(
-                "Level 1 Complete!",
-                "You discovered all the memories. Get ready for the changing world!",
-                "Start Level 2"
+                `Level ${this.levelIndex + 1} Complete!`,
+                "Excellent work! You discovered every memory. Get ready for the next challenge.",
+                "Next Level"
             );
-
         } else {
             this.win();
         }
     }
 
     win() {
-        this.finished = true;
-        this.running = false;
+        this.mode = "win";
+
+        this.ui.saveHighScore(this.score);
+        this.ui.playSound("win");
 
         this.ui.showOverlay(
             "You Saved the Story!",
-            `Congratulations! You completed both levels. Final Score: ${this.score}`,
+            `Congratulations! You completed all 3 levels. Final Score: ${this.score}`,
             "Play Again"
         );
     }
 
-    lose() {
-        this.finished = true;
-        this.running = false;
+    lose(message) {
+        this.mode = "lose";
+
+        this.ui.saveHighScore(this.score);
 
         this.ui.showOverlay(
-            "Time Is Up!",
-            `You collected ${this.collectedCount} memories. Try again and protect the environment!`,
+            "Game Over",
+            `${message} Your final score is ${this.score}.`,
             "Restart Game"
         );
     }
@@ -309,12 +374,12 @@ class Game {
         this.update(deltaTime);
         this.draw();
 
-        requestAnimationFrame((time) => this.frame(time));
+        requestAnimationFrame(time => this.frame(time));
     }
 
     run() {
         this.lastTime = performance.now();
 
-        requestAnimationFrame((time) => this.frame(time));
+        requestAnimationFrame(time => this.frame(time));
     }
 }
