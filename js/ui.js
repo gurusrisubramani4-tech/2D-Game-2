@@ -1,30 +1,56 @@
-// HUD, journal and overlay helpers.
-window.UI = {
- el(id){return document.getElementById(id)},
- updateHUD(){
-  const g=G0634, total=g.fragments.length;
-  this.el('fragment-count').textContent=`${g.fragments.filter(f=>f.found).length} / ${total}`;
-  this.el('score-value').textContent=String(g.score).padStart(4,'0');
-  this.el('timer-value').textContent=g.currentLevel===0?'∞':`${Math.ceil(g.timeLeft)}s`;
- },
- setToast(message){
-  this.el('interaction-hint').textContent=message;
-  this.el('interaction-hint').style.opacity='1';G0634.toastTime=2.7;
- },
- addMemory(memory){
-  const list=this.el('story-list');
-  const empty=list.querySelector('.empty-note');if(empty)empty.remove();
-  const card=document.createElement('article');card.className='memory-card';
-  const title=document.createElement('b');title.textContent=memory.title;
-  const text=document.createElement('p');text.textContent=memory.text;
-  card.append(title,text);list.append(card);
- },
- showOverlay(title,description,buttonText,callback){
-  this.el('overlay-title').innerHTML=title;
-  this.el('overlay-description').textContent=description;
-  const button=this.el('overlay-button');button.textContent=buttonText+' →';button.onclick=callback;
-  this.el('screen-overlay').classList.remove('hidden');
- },
- hideOverlay(){this.el('screen-overlay').classList.add('hidden')},
- resetJournal(){this.el('story-list').innerHTML='<p class="empty-note">Your discoveries will appear here.</p>'}
-};
+class UI {
+    constructor() {
+        this.levelValue = document.getElementById("levelValue");
+        this.scoreValue = document.getElementById("scoreValue");
+        this.memoryValue = document.getElementById("memoryValue");
+        this.timerValue = document.getElementById("timerValue");
+
+        this.objectiveText = document.getElementById("objectiveText");
+
+        this.overlay = document.getElementById("gameOverlay");
+        this.overlayTitle = document.getElementById("overlayTitle");
+        this.overlayMessage = document.getElementById("overlayMessage");
+
+        this.startButton = document.getElementById("startButton");
+        this.restartButton = document.getElementById("restartButton");
+    }
+
+    update(game) {
+        this.levelValue.textContent =
+            String(game.levelIndex + 1).padStart(2, "0");
+
+        this.scoreValue.textContent = game.score;
+
+        this.memoryValue.textContent =
+            `${game.collectedCount} / ${game.totalMemories}`;
+
+        if (game.timeLimit > 0) {
+            const seconds = Math.max(0, Math.ceil(game.timeLeft));
+
+            const minutes = Math.floor(seconds / 60);
+            const remainingSeconds = seconds % 60;
+
+            this.timerValue.textContent =
+                `${String(minutes).padStart(2, "0")}:${String(remainingSeconds).padStart(2, "0")}`;
+        } else {
+            this.timerValue.textContent = "FREE";
+        }
+
+        this.objectiveText.textContent =
+            game.levelIndex === 0
+                ? "Find all 3 memories to unlock Level 2."
+                : "Collect all memories before the countdown reaches zero.";
+    }
+
+    showOverlay(title, message, buttonText) {
+        this.overlayTitle.textContent = title;
+        this.overlayMessage.textContent = message;
+        this.startButton.textContent = buttonText;
+
+        this.overlay.classList.remove("hidden");
+    }
+
+    hideOverlay() {
+        this.overlay.classList.add("hidden");
+    }
+}
