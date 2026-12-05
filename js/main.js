@@ -1,9 +1,34 @@
-// App entry point.
-window.addEventListener('DOMContentLoaded',()=>{
- G0634.canvas=document.getElementById('game-canvas');
- G0634.ctx=G0634.canvas.getContext('2d');
- Input.init();
- UI.el('restart-button').addEventListener('click',()=>Game.restart());
- UI.showOverlay('ENVIRONMENTAL<br><em>STORY</em>','The world keeps its memories in the things people leave behind. Look closely, listen, and piece the story together.','Begin exploring',()=>Game.start(0));
- requestAnimationFrame(t=>Game.loop(t));
+window.addEventListener("DOMContentLoaded", () => {
+
+    const canvas = document.getElementById("gameCanvas");
+
+    const renderer = new Renderer(canvas);
+    const ui = new UI();
+    const input = new Input();
+
+    const game = new Game(renderer, ui, input);
+
+    // Start button
+    ui.startButton.addEventListener("click", () => {
+        game.start();
+    });
+
+    // Restart button
+    ui.restartButton.addEventListener("click", () => {
+        game.restart();
+    });
+
+    // Initial screen
+    ui.showOverlay(
+        "Environmental Story",
+        "Explore the forgotten world. Find hidden memories and discover the story of our environment.",
+        "Start Game"
+    );
+
+    ui.update(game);
+    game.draw();
+
+    // Start the game loop
+    game.run();
+
 });
