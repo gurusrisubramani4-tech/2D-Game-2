@@ -1,3 +1,4 @@
+
 window.addEventListener("DOMContentLoaded", () => {
 
     const canvas = document.getElementById("gameCanvas");
@@ -8,27 +9,54 @@ window.addEventListener("DOMContentLoaded", () => {
 
     const game = new Game(renderer, ui, input);
 
-    // Start button
-    ui.startButton.addEventListener("click", () => {
-        game.start();
+    // Main Menu Button
+    ui.primaryButton.addEventListener("click", () => {
+        ui.playSound("click");
+        game.primaryAction();
     });
 
-    // Restart button
-    ui.restartButton.addEventListener("click", () => {
-        game.restart();
+    // Restart Button
+    document.getElementById("restartButton")
+        .addEventListener("click", () => {
+            ui.playSound("click");
+            game.restart();
+        });
+
+    // Pause / Resume Button
+    ui.pauseButton.addEventListener("click", () => {
+        ui.playSound("click");
+        game.togglePause();
     });
 
-    // Initial screen
+    // Sound Button
+    ui.soundButton.addEventListener("click", () => {
+        ui.toggleSound();
+
+        if (ui.soundEnabled) {
+            ui.playSound("click");
+        }
+    });
+
+    // Keyboard Pause
+    window.addEventListener("keydown", event => {
+        if (event.repeat) return;
+
+        if (event.key.toLowerCase() === "p") {
+            game.togglePause();
+        }
+    });
+
+    // Initial Menu
     ui.showOverlay(
         "Environmental Story",
-        "Explore the forgotten world. Find hidden memories and discover the story of our environment.",
+        "Explore the forgotten world, collect hidden memories, avoid enemies and restore nature.",
         "Start Game"
     );
 
     ui.update(game);
     game.draw();
 
-    // Start the game loop
+    // Start Game Loop
     game.run();
 
 });
