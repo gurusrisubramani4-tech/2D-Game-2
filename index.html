@@ -1,63 +1,136 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>G0634 | Environmental Story</title>
-  <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="css/style.css">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <title>Environmental Story | G0634</title>
+
+    <link rel="stylesheet" href="css/style.css">
+
+    <script src="js/config.js" defer></script>
+    <script src="js/levels.js" defer></script>
+    <script src="js/input.js" defer></script>
+    <script src="js/collision.js" defer></script>
+    <script src="js/ui.js" defer></script>
+    <script src="js/renderer.js" defer></script>
+    <script src="js/game.js" defer></script>
+    <script src="js/main.js" defer></script>
 </head>
+
 <body>
-  <main class="app">
-    <header class="topbar">
-      <a class="brand" href="#" aria-label="Environmental Story home">
-        <img src="assets/images/leaf-mark.svg" alt="">
-        <span><b>G0634</b><small>ENVIRONMENTAL STORY</small></span>
-      </a>
-      <div class="top-actions">
-        <span id="level-label">LEVEL 01 / 02</span>
-        <button id="restart-button" class="secondary-button">↻ Restart</button>
-      </div>
-    </header>
 
-    <section class="game-frame">
-      <canvas id="game-canvas" width="960" height="600"></canvas>
-      <div class="hud">
-        <div class="hud-box"><small>MEMORIES</small><strong id="fragment-count">0 / 4</strong></div>
-        <div class="hud-box timer-box"><small id="timer-label">TIME</small><strong id="timer-value">∞</strong></div>
-        <div class="hud-box"><small>SCORE</small><strong id="score-value">0000</strong></div>
-      </div>
-      <div id="interaction-hint" class="interaction-hint">Explore the room. Press E near glowing objects.</div>
-      <div id="screen-overlay" class="screen-overlay">
-        <div class="overlay-card">
-          <p class="eyebrow">A QUIET PLACE REMEMBERS</p>
-          <h1 id="overlay-title">Environmental<br><em>Story</em></h1>
-          <p id="overlay-description">Discover the memories hidden in everyday objects. Explore carefully and piece together the story.</p>
-          <button id="overlay-button" class="primary-button">Begin exploring <span>→</span></button>
-        </div>
-      </div>
-    </section>
+    <main class="game-container">
 
-    <nav class="controls">
-      <span><kbd>W A S D</kbd> / <kbd>↑ ↓ ← →</kbd> Move</span>
-      <span><kbd>E</kbd> Inspect</span>
-      <span><kbd>R</kbd> Restart</span>
-      <p id="level-hint">Find all four memories to unlock the next area.</p>
-    </nav>
+        <header class="game-header">
+            <div>
+                <p class="game-label">G0634 • ADVENTURE GAME</p>
+                <h1>Environmental Story</h1>
+                <p class="subtitle">
+                    Discover the memories hidden in a forgotten world.
+                </p>
+            </div>
 
-    <section class="journal">
-      <div class="journal-heading"><b>FIELD NOTES</b><small>DISCOVERED MEMORIES</small></div>
-      <div id="story-list" class="story-list"><p class="empty-note">Your discoveries will appear here.</p></div>
-    </section>
-    <footer>G0634 · A small story told through the things left behind.</footer>
-  </main>
-  <script src="js/config.js"></script>
-  <script src="js/levels.js"></script>
-  <script src="js/input.js"></script>
-  <script src="js/collision.js"></script>
-  <script src="js/ui.js"></script>
-  <script src="js/renderer.js"></script>
-  <script src="js/game.js"></script>
-  <script src="js/main.js"></script>
+            <button id="restartButton" class="restart-button">
+                ↻ Restart
+            </button>
+        </header>
+
+        <section class="hud">
+
+            <div class="hud-item">
+                <span class="hud-label">LEVEL</span>
+                <strong id="levelValue">01</strong>
+            </div>
+
+            <div class="hud-item">
+                <span class="hud-label">SCORE</span>
+                <strong id="scoreValue">0</strong>
+            </div>
+
+            <div class="hud-item">
+                <span class="hud-label">MEMORIES</span>
+                <strong id="memoryValue">0 / 3</strong>
+            </div>
+
+            <div class="hud-item">
+                <span class="hud-label">TIME</span>
+                <strong id="timerValue">--:--</strong>
+            </div>
+
+        </section>
+
+        <section class="canvas-wrapper">
+
+            <canvas
+                id="gameCanvas"
+                width="960"
+                height="540">
+            </canvas>
+
+            <div id="gameOverlay" class="game-overlay">
+                <div class="overlay-card">
+                    <p class="overlay-label">YOUR JOURNEY BEGINS</p>
+
+                    <h2 id="overlayTitle">
+                        Environmental Story
+                    </h2>
+
+                    <p id="overlayMessage">
+                        Explore the environment, discover hidden memories,
+                        and uncover the story.
+                    </p>
+
+                    <button id="startButton">
+                        Start Game
+                    </button>
+                </div>
+            </div>
+
+        </section>
+
+        <section class="game-info">
+
+            <div>
+                <h3>Controls</h3>
+
+                <p>
+                    <kbd>W</kbd>
+                    <kbd>A</kbd>
+                    <kbd>S</kbd>
+                    <kbd>D</kbd>
+                    Move Player
+                </p>
+
+                <p>
+                    <kbd>↑</kbd>
+                    <kbd>←</kbd>
+                    <kbd>↓</kbd>
+                    <kbd>→</kbd>
+                    Move Player
+                </p>
+
+                <p>
+                    <kbd>E</kbd>
+                    Interact / Collect Memory
+                </p>
+            </div>
+
+            <div class="objective">
+                <h3>Mission Objective</h3>
+
+                <p id="objectiveText">
+                    Find all 3 hidden memories to unlock the next level.
+                </p>
+            </div>
+
+        </section>
+
+        <footer>
+            <p>G0634 • Environmental Story • HTML5 Canvas Game</p>
+        </footer>
+
+    </main>
+
 </body>
 </html>
